@@ -3,11 +3,12 @@ services:
     build: .
     image: loomy2api:latest
     container_name: loomy2api
+    command: ["loomy2api", "-c", "/data/config.json", "serve"]
     restart: unless-stopped
     # Bind to localhost by default. To share it on your LAN change to "17890:17890"
     # AND set a key in config.json -> "api_keys" (see README, deployment section).
     ports:
-      - "127.0.0.1:17890:17890"
+      - "0.0.0.0:17890:17890"
     volumes:
       # accounts.json (created from accounts.example.json) + logs live here
       - ./data:/data
