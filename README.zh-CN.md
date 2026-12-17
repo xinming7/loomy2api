@@ -10,7 +10,7 @@
 * **两种协议都支持** —— OpenAI 客户端走 `/v1/chat/completions`，Claude Code 等走 `/v1/messages`
   （流式、工具调用、思考链都已翻译）。
 
-[English README](README.md) · [逆向协议文档](docs/PROTOCOL.md)
+[English README](README.md) · [逆向协议文档](docs/PROTOCOL.md) · [升级指南](docs/UPGRADE.md)
 
 ---
 
