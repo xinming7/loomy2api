@@ -40,6 +40,14 @@ def _secret_equal(a: str, b: str) -> bool:
     return hmac.compare_digest(da, db)
 
 
+def _daily_checkin_slot(now: Optional[datetime.datetime] = None) -> Tuple[str, bool]:
+    """Return the Asia/Shanghai business date and whether check-in is due."""
+    import datetime as _dt
+    tz = _dt.timezone(_dt.timedelta(hours=8))
+    local = (_dt.datetime.now(tz) if now is None else now.astimezone(tz))
+    return local.date().isoformat(), (local.hour, local.minute) >= (0, 30)
+
+
 def _rate(usage: Dict[str, Any], elapsed: float) -> str:
     """把 usage 折算成 token/秒，拼进日志尾巴。"""
     if not elapsed or elapsed <= 0:
@@ -427,7 +435,7 @@ class Gateway:
         之前只有面板手动按钮，用户忘记点就断档
         （2026-10-14 实锤：3147 烧光额度后才发现当天没签到，
         但周期内已领过，再点也领不到）。
-        每天 UTC 00:30 后检查一次（错开整点），上游幂等，
+        每天北京时间 00:30 后检查一次（错开整点），上游幂等，
         已领过则直接跳过。可配 ``daily_checkin`` false 关闭。
         """
         if getattr(self, "_checkin_thread", None) \
@@ -441,15 +449,10 @@ class Gateway:
         last_date = {"v": ""}
 
         def _loop() -> None:
-            import datetime as _dt
             while not stop.wait(3600):          # 每小时看一眼
                 try:
-                    today = _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%d")
-                    if today == last_date["v"]:
-                        continue
-                    # 每天 00:30 UTC 后再签，错开整点重置
-                    now_utc = _dt.datetime.now(_dt.timezone.utc)
-                    if now_utc.hour == 0 and now_utc.minute < 30:
+                    today, due = _daily_checkin_slot()
+                    if today == last_date["v"] or not due:
                         continue
                     result = self.panel.checkin()
                     ok = sum(1 for r in result.get("results", []) if r.get("ok"))
@@ -462,7 +465,7 @@ class Gateway:
         t = threading.Thread(target=_loop, name="daily-checkin", daemon=True)
         t.start()
         self._checkin_thread = t
-        self.log("每日自动签到已启动（每天 UTC 00:30 后执行）")
+        self.log("每日自动签到已启动（每天北京时间 00:30 后执行）")
 
     def catalogue(self) -> list:
         # Downstream model ids are the official ones, not the upstream API's
