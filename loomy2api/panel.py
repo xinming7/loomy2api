@@ -769,8 +769,7 @@ class Panel:
                     "resets_at": daily.get("resetsAt"),
                     "desc": response.get("error") or "",
                 })
-                self.log(f"[panel] 签到 {acc.name}: "
-                         f"{'今日已领' if entry['already'] else '已签到'} "
+                self.log(f"[panel] 签到 {acc.name}: status={status} "
                          f"余额 {entry.get('balance')}")
             except Exception as exc:                     # noqa: BLE001
                 entry.update({"ok": False, "error": str(exc)[:200]})

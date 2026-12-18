@@ -85,6 +85,13 @@ class CheckinTestCase(unittest.TestCase):
         self.panel._jitter = lambda: None
         self.gateway = self.panel.gw.pool.gateway
 
+    def test_checkin_logs_claimed_status_without_guessing_action(self):
+        logs = []
+        self.panel.log = lambda msg, **kwargs: logs.append(msg)
+        self.panel.checkin()
+        self.assertIn("status=claimed", logs[0])
+        self.assertNotIn("今日已领", logs[0])
+
     def test_checkin_calls_official_daily_check_in(self):
         out = self.panel.checkin()
 
