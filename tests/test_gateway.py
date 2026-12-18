@@ -14,9 +14,10 @@ import threading
 import unittest
 import urllib.error
 import urllib.request
+import datetime
 from pathlib import Path
 
-from loomy2api.server import Gateway, Handler, Server
+from loomy2api.server import Gateway, Handler, Server, _daily_checkin_slot
 from tests.support import FakeUpstream, make_config, write_accounts
 
 
@@ -136,6 +137,16 @@ class GatewayTestCase(_Harness, unittest.TestCase):
         self.gateway.cfg.update({"daily_checkin": "false"})
         self.gateway.start_daily_checkin()
         self.assertFalse(hasattr(self.gateway, "_checkin_thread"))
+
+    def test_daily_checkin_slot_uses_shanghai_calendar(self):
+        before = datetime.datetime(2026, 12, 16, 16, 29,
+                                   tzinfo=datetime.timezone.utc)
+        after = datetime.datetime(2026, 12, 17, 16, 31,
+                                  tzinfo=datetime.timezone.utc)
+        self.assertEqual(_daily_checkin_slot(before),
+                         ("2026-12-17", False))
+        self.assertEqual(_daily_checkin_slot(after),
+                         ("2026-12-18", True))
 
     def test_chat_non_stream(self):
         status, body, _ = self.post("/v1/chat/completions", {
